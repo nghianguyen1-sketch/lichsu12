@@ -22,7 +22,7 @@ h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.15rem;margin:.2em 0}p{margin:.4
 .danger{color:var(--bad);border-color:var(--bad)}
 .opt{display:flex;gap:10px;width:100%;text-align:left;margin:8px 0;align-items:flex-start}
 .opt b{min-width:1.6em;color:var(--ac)}
-.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.bad{background:var(--badbg);border-color:var(--bad)}
+.opt.ok{background:var(--okbg);border-color:var(--ok)}.opt.bad{background:var(--badbg);border-color:var(--bad)}.opt.pick{background:var(--sel);border-color:var(--ac)}.stick{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--bd);margin-bottom:8px}
 .bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden;margin:8px 0 14px}.bar i{display:block;height:100%;background:var(--ac)}
 .meta{color:var(--mut);font-size:.9rem}
 .q{font-weight:500;font-size:1.05rem}
@@ -61,7 +61,7 @@ function home(){
   show(
     h('div',{class:'top'},h('div',null,h('h1',null,'Ôn tập Lịch sử 12'),h('p',{class:'sub'},'Đề cương cuối học kì I · Chọn bài và dạng câu hỏi để luyện tập')),h('div',{class:'row'},h('button',{class:'ghost',onclick:showHist},'Lịch sử'),h('button',{class:'ghost',onclick:gate},'Quản trị'))),
     h('div',{class:'card row'},h('span',null,'Số câu trắc nghiệm mỗi lượt:'),sel,h('label',{style:'margin:0 0 0 8px;display:flex;gap:6px;align-items:center'},ck,'Xáo trộn câu hỏi'),h('label',{style:'margin:0 0 0 8px;display:flex;gap:6px;align-items:center'},ck2,'Xáo trộn đáp án A B C D')),
-    D.lessons.map(L=>h('div',{class:'card'},h('h2',null,L.title),h('div',{class:'row',style:'margin-top:10px'},
+    examCard(),randCard(),h('p',{class:'meta',style:'margin:16px 0 0'},'Luyện theo từng bài'),D.lessons.map(L=>h('div',{class:'card'},h('h2',null,L.title),h('div',{class:'row',style:'margin-top:10px'},
       h('button',{class:'btn',disabled:L.mcq.length?null:'',onclick:()=>runMcq(L.title,(cfg.shuffle?shuf(L.mcq):L.mcq).slice(0,cfg.n||undefined))},'Trắc nghiệm ('+L.mcq.length+' câu)'),
       h('button',{class:'ghost',disabled:L.tf.length?null:'',onclick:()=>runTf(L.title,cfg.shuffle?shuf(L.tf):L.tf)},'Đúng – Sai ('+L.tf.length+' câu)'),h('button',{class:'ghost',onclick:()=>preview(L,'mcq')},'Xem câu hỏi & đáp án'))))
   );
@@ -112,22 +112,75 @@ function runTf(title,qs){
     const chk=h('button',{class:'btn',onclick:()=>{
       checked=true;let c=0;
       rows.forEach((r,k)=>{const ok=ans[k]===r.it.a;if(ok)c++;r.el.classList.add(ok?'ok':'bad');r.fb.textContent=ok?'Chính xác':'Đáp án đúng: '+(r.it.a?'Đúng':'Sai')});
-      total+=POINTS[c];if(c<4)wrongTf.push(q);res.textContent='Đúng '+c+'/4 ý · được '+POINTS[c]+' điểm';
+      total+=POINTS[c];if(c<4)wrongTf.push(q);res.textContent='Đúng '+c+'/4 ý · được '+fmt(POINTS[c])+' điểm';
       chk.replaceWith(h('button',{class:'btn',onclick:()=>{i++;i<qs.length?step():fin()}},i<qs.length-1?'Câu tiếp theo':'Xem kết quả'));
     }},'Kiểm tra');
     show(h('div',{class:'top'},h('span',{class:'meta'},title),h('button',{class:'ghost',onclick:home},'Thoát')),
       h('div',{class:'bar'},h('i',{style:'width:'+(i/qs.length*100)+'%'})),
       h('p',{class:'meta'},'Câu '+(i+1)+'/'+qs.length+' · Chọn Đúng hoặc Sai cho từng ý'),
-      h('p',{class:'meta'},q.intro||'Đọc đoạn tư liệu sau đây:'),passage(q),rows.map(r=>r.el),res,chk);
+      h('p',{class:'meta'},q.intro||'Đọc đoạn tư liệu sau đây:'),passage(q),rows.map(r=>r.el),res,h('p',{class:'meta'},'Cách tính điểm: đúng 1 ý = 0,1 đ · 2 ý = 0,25 đ · 3 ý = 0,5 đ · 4 ý = 1 đ'),chk);
     sync();
   };
-  const fin=()=>{saveHist(title,'Đúng – Sai',Math.round(total*100)/100,qs.length,wrongTf.length,qs,wrongTf);fin2()};const fin2=()=>show(h('div',{class:'card',style:'text-align:center'},h('p',{class:'meta'},title),h('p',{class:'big'},(Math.round(total*100)/100)+'/'+qs.length),
+  const fin=()=>{saveHist(title,'Đúng – Sai',Math.round(total*100)/100,qs.length,wrongTf.length,qs,wrongTf);fin2()};const fin2=()=>show(h('div',{class:'card',style:'text-align:center'},h('p',{class:'meta'},title),h('p',{class:'big'},fmt(total)+'/'+qs.length),
     h('p',{class:'meta'},'Cách tính điểm mỗi câu: đúng 1 ý = 0,1 · 2 ý = 0,25 · 3 ý = 0,5 · 4 ý = 1'),
     h('div',{class:'row',style:'justify-content:center;margin-top:10px'},h('button',{class:'btn',onclick:()=>runTf(title,shuf(qs))},'Làm lại'),h('button',{class:'ghost',onclick:home},'Về trang chủ'))));
   step();
 }
 
 /* ---------- Lịch sử & xem đáp án ---------- */
+const fmt=x=>String(Math.round(x*100)/100).replace('.',',');
+const mkView=q0=>{const bad=/phương án [ABCD]|cả [ABCD]|(^|\s)[ABCD]\s*(và|,|\+)\s*[ABCD](\s|\.|$)/i;const ord=cfg.shufOpt&&!q0.opts.some(o=>bad.test(o))?shuf([0,1,2,3]):[0,1,2,3];return{q:q0.q,opts:ord.map(k=>q0.opts[k]),ans:ord.indexOf(q0.ans),src:q0}};
+function examCard(){return h('div',{class:'card'},h('h2',null,'Thi thử đề thi thật'),h('p',{class:'meta'},'Bốc ngẫu nhiên 24 câu trắc nghiệm (0,25 đ/câu) và 4 câu đúng – sai (tối đa 1 đ/câu) từ tất cả các bài. Thang điểm 10, có điểm ngay sau khi nộp bài.'),h('button',{class:'btn',onclick:runExam},'Bắt đầu thi thử'))}
+function randCard(){const n=D.lessons.reduce((s,L)=>s+L.mcq.length,0);return h('div',{class:'card'},h('h2',null,'Luyện ngẫu nhiên'),h('p',{class:'meta'},'Trộn ngẫu nhiên câu trắc nghiệm từ tất cả các bài ('+n+' câu). Số câu mỗi lượt theo mục chọn ở trên.'),h('button',{class:'btn',disabled:n?null:'',onclick:()=>runMcq('Ngẫu nhiên các bài',shuf(D.lessons.flatMap(L=>L.mcq)).slice(0,cfg.n||undefined))},'Bắt đầu luyện ngẫu nhiên'))}
+
+/* ---------- Thi thử ---------- */
+function runExam(){
+  const M=shuf(D.lessons.flatMap(L=>L.mcq)).slice(0,24).map(mkView),T=shuf(D.lessons.flatMap(L=>L.tf)).slice(0,4);
+  if(!M.length&&!T.length)return home();
+  const t0=Date.now(),ma=M.map(()=>null),ta=T.map(()=>[null,null,null,null]),info=h('span',{class:'meta'});
+  const left=()=>ma.filter(x=>x==null).length+ta.flat().filter(x=>x==null).length;
+  const upd=()=>{const l=left();info.textContent=l?'Còn '+l+' ô chưa trả lời':'Đã trả lời hết'};
+  const mc=M.map((q,i)=>{const bs=q.opts.map((o,k)=>h('button',{class:'opt',onclick:()=>{ma[i]=k;bs.forEach((b,j)=>b.classList.toggle('pick',j===k));upd()}},h('b',null,'ABCD'[k]),h('span',null,o)));return h('div',{class:'card'},h('p',{class:'q'},'Câu '+(i+1)+'. '+q.q),bs)});
+  const tc=T.map((q,i)=>{const rows=q.items.map((it,k)=>{const bt=[true,false].map(v=>h('button',{class:'tfb',onclick:()=>{ta[i][k]=v;bt.forEach((b,j)=>b.classList.toggle('sel',v===(j===0)));upd()}},v?'Đúng':'Sai'));return h('div',{class:'tfrow'},h('p',null,'abcd'[k]+') '+it.t),h('div',{class:'tfbtns'},bt))});return h('div',{class:'card'},h('p',{class:'q'},'Câu '+(i+1)),passage(q),rows)});
+  const finish=()=>{
+    const okM=M.filter((q,i)=>ma[i]===q.ans).length,cT=T.map((q,i)=>q.items.filter((it,k)=>ta[i][k]===it.a).length);
+    const p1=okM*0.25,pT=cT.map(c=>POINTS[c]),p2=pT.reduce((s,x)=>s+x,0),max=M.length*0.25+T.length,total=Math.round((p1+p2)*100)/100,sec=Math.round((Date.now()-t0)/1000);
+    saveHist('Thi thử','Thi thử',total,max,0,[],[]);
+    const wrongM=M.map((q,i)=>({q,i})).filter(x=>ma[x.i]!==x.q.ans);
+    show(h('div',{class:'card',style:'text-align:center'},h('p',{class:'meta'},'Kết quả thi thử'),h('p',{class:'big'},fmt(total)+'/'+fmt(max)),
+        h('p',null,'Phần I: đúng '+okM+'/'+M.length+' câu = '+fmt(p1)+' điểm · Phần II: '+fmt(p2)+'/'+T.length+' điểm'),
+        h('p',{class:'meta'},'Thời gian làm bài: '+Math.floor(sec/60)+' phút '+sec%60+' giây'),
+        h('div',{class:'row',style:'justify-content:center;margin-top:10px'},h('button',{class:'btn',onclick:runExam},'Thi thử đề mới'),h('button',{class:'ghost',onclick:home},'Về trang chủ'))),
+      h('h2',null,'Xem lại bài làm'),
+      h('p',{class:'meta'},wrongM.length?'Phần I – các câu sai hoặc bỏ trống ('+wrongM.length+')':'Phần I: đúng hết!'),
+      wrongM.map(({q,i})=>h('div',{class:'card'},h('p',{class:'q'},'Câu '+(i+1)+'. '+q.q),h('p',{class:'meta'},ma[i]==null?'Bạn chưa chọn đáp án.':'Bạn chọn: '+'ABCD'[ma[i]]+'. '+q.opts[ma[i]]),h('p',{style:'color:var(--ok)'},'Đáp án đúng: '+'ABCD'[q.ans]+'. '+q.opts[q.ans]))),
+      T.length?h('p',{class:'meta'},'Phần II – đúng sai'):null,
+      T.map((q,i)=>h('div',{class:'card'},h('p',{class:'q'},'Câu '+(i+1)+' · được '+fmt(pT[i])+' điểm ('+cT[i]+'/4 ý đúng)'),passage(q),q.items.map((it,k)=>{const ok=ta[i][k]===it.a;return h('div',{class:'tfrow '+(ok?'ok':'bad')},h('p',null,'abcd'[k]+') '+it.t),h('div',{class:'fb'},(ta[i][k]==null?'Bạn chưa chọn':'Bạn chọn: '+(ta[i][k]?'Đúng':'Sai'))+' · Đáp án: '+(it.a?'Đúng':'Sai')))}))));
+  };
+  const mkSub=()=>{const b=h('button',{class:'btn',onclick:()=>{const l=left();if(l&&!b.dataset.s){b.dataset.s=1;b.textContent='Còn '+l+' ô chưa làm. Bấm lần nữa để nộp';return}finish()}},'Nộp bài');return b};
+  show(h('div',{class:'top'},h('div',null,h('h1',null,'Thi thử'),h('p',{class:'sub'},'Phần I: '+M.length+' câu trắc nghiệm (0,25 đ/câu) · Phần II: '+T.length+' câu đúng – sai (đúng 1/2/3/4 ý = 0,1/0,25/0,5/1 đ)')),h('button',{class:'ghost',onclick:home},'Thoát')),
+    h('div',{class:'stick'},info,mkSub()),
+    h('h2',null,'Phần I. Trắc nghiệm nhiều phương án lựa chọn'),mc,
+    T.length?h('h2',null,'Phần II. Trắc nghiệm đúng – sai'):null,tc,
+    h('div',{style:'margin-top:12px'},mkSub()));
+  upd();
+}
+
+/* ---------- Lưu lên GitHub ---------- */
+const GK='ls12-gh';
+const loadGh=()=>{try{return JSON.parse(localStorage.getItem(GK))||{}}catch(e){return{}}};
+const ghErr=s=>new Error(s===401?'Token sai hoặc đã hết hạn. Hãy tạo token mới.':s===403?'Token không đủ quyền (cần Contents: Read and write) hoặc GitHub đang giới hạn tạm thời.':s===404?'Không tìm thấy repo hoặc nhánh. Kiểm tra lại tên repo và token đã được cấp cho repo này chưa.':(s===409||s===422)?'GitHub báo xung đột, hãy bấm lưu lại lần nữa.':'GitHub báo lỗi ('+s+').');
+async function ghSave(c){
+  const repo=(c.repo||'').trim(),branch=(c.branch||'main').trim(),path=(c.path||'index.html').trim(),token=(c.token||'').trim();
+  if(!/^[^\/\s]+\/[^\/\s]+$/.test(repo)||!token)throw new Error('Hãy nhập đủ repo (dạng tên-tài-khoản/tên-repo) và token.');
+  const url='https://api.github.com/repos/'+repo+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+  const hd={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  let sha;const g=await fetch(url+'?ref='+encodeURIComponent(branch),{headers:hd});
+  if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw ghErr(g.status);
+  const bytes=new TextEncoder().encode(buildDoc());let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  const p=await fetch(url,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hd),body:JSON.stringify({message:'Cập nhật câu hỏi ôn tập',content:btoa(bin),sha,branch})});
+  if(!p.ok)throw ghErr(p.status);
+}
 const HK='ls12-history';
 const loadH=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}};
 const key=q=>{const s=q.q||q.passage||'';let x=5381;for(let i=0;i<s.length;i++)x=(x*33^s.charCodeAt(i))>>>0;return x.toString(36)};
@@ -147,7 +200,7 @@ function showHist(){
   const a=loadH();
   show(h('div',{class:'top'},h('div',null,h('h1',null,'Lịch sử làm bài'),h('p',{class:'sub'},'Lưu trên thiết bị và trình duyệt này · tối đa 100 lượt gần nhất')),h('button',{class:'ghost',onclick:home},'Về trang chủ')),
     a.length?h('div',{class:'row'},h('span',{class:'meta'},'Đã làm '+a.length+' lượt'),twoClick('Xoá lịch sử',()=>{try{localStorage.removeItem(HK)}catch(e){}showHist()})):null,
-    a.length?a.map(r=>h('div',{class:'card'},h('div',{class:'top'},h('div',null,h('p',{class:'q'},r.t),h('p',{class:'meta'},r.ty+' · '+new Date(r.d).toLocaleString('vi-VN'))),h('p',{class:'big',style:'font-size:1.5rem'},r.s+'/'+r.n)),r.ty==='Trắc nghiệm'?h('p',{class:'meta'},'Đúng '+Math.round(r.s/r.n*100)+'% · sai '+r.w+' câu'):null,redoBtns(r))):h('div',{class:'card'},h('p',{class:'meta'},'Chưa có lượt làm bài nào. Hãy làm một bài để bắt đầu lưu lịch sử.')));
+    a.length?a.map(r=>h('div',{class:'card'},h('div',{class:'top'},h('div',null,h('p',{class:'q'},r.t),h('p',{class:'meta'},r.ty+' · '+new Date(r.d).toLocaleString('vi-VN'))),h('p',{class:'big',style:'font-size:1.5rem'},fmt(r.s)+'/'+fmt(r.n))),r.ty==='Trắc nghiệm'?h('p',{class:'meta'},'Đúng '+Math.round(r.s/r.n*100)+'% · sai '+r.w+' câu'):null,redoBtns(r))):h('div',{class:'card'},h('p',{class:'meta'},'Chưa có lượt làm bài nào. Hãy làm một bài để bắt đầu lưu lịch sử.')));
 }
 function preview(L,tab){
   show(h('div',{class:'top'},h('div',null,h('h1',null,'Xem đáp án'),h('p',{class:'sub'},L.title)),h('button',{class:'ghost',onclick:home},'Về trang chủ')),
@@ -170,12 +223,26 @@ function buildDoc(){
   return '<!DOCTYPE html><html lang="vi"><head>'+HEAD+'<style id="css">'+$('#css').textContent+'</style></head><body><div id="app"></div><script id="data" type="application/json">'+json+S+'<script id="code">'+$('#code').textContent+S+'</body></html>';
 }
 function admin(){
-  let li=Math.min(li0,D.lessons.length-1),tab='mcq',edit=null,lf=null,note='';
+  let li=Math.min(li0,D.lessons.length-1),tab='mcq',edit=null,lf=null,note='',gh=Object.assign({repo:'',branch:'main',path:'index.html',token:''},loadGh());
   const L=()=>D.lessons[li],mark=()=>{dirty=true};
-  const publish=()=>{
-    try{const b=new Blob([buildDoc()],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='index.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);dirty=false;note='Đã tải file index.html về máy. Hãy tải file này lên GitHub (ghi đè index.html cũ) để mọi người thấy thay đổi.'}
+  const download=()=>{
+    try{const b=new Blob([buildDoc()],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='index.html';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);note='Đã tải file index.html về máy.'}
     catch(e){note='Không tải được file, hãy thử lại.'}
     render();
+  };
+  const publish=async()=>{
+    try{localStorage.setItem(GK,JSON.stringify(gh))}catch(e){}
+    note='Đang lưu lên GitHub…';render();
+    try{await ghSave(gh);dirty=false;note='Đã lưu lên GitHub. Khoảng 1–2 phút sau, mọi người tải lại trang sẽ thấy bản mới.'}
+    catch(e){note=e instanceof TypeError?'Không kết nối được GitHub (kiểm tra mạng).':(e&&e.message)||'Không lưu được lên GitHub.'}
+    render();
+  };
+  const ghCard=()=>{
+    const f=(lab,k,type,ph)=>{const i=h('input',{type:type||'text',placeholder:ph||'',autocomplete:'off'});i.value=gh[k]||'';i.oninput=()=>{gh[k]=i.value.trim()};return h('div',null,h('label',null,lab),i)};
+    return h('div',{class:'card'},h('h2',null,'Kết nối GitHub'),
+      h('p',{class:'meta'},'Điền một lần, nút “Lưu lên GitHub” sẽ tự cập nhật trang. Thông tin này chỉ lưu trên thiết bị của bạn, không nằm trong file gửi cho học sinh.'),
+      f('Repo (dạng tên-tài-khoản/tên-repo)','repo','text','vd: nguyenvana/on-tap-su-12'),f('Nhánh','branch'),f('Tên file','path'),f('Token GitHub','token','password','github_pat_…'),
+      h('div',{class:'row',style:'margin-top:8px'},twoClick('Xoá thông tin GitHub đã lưu',()=>{try{localStorage.removeItem(GK)}catch(e){}gh={repo:'',branch:'main',path:'index.html',token:''};note='Đã xoá thông tin GitHub.';render()})));
   };
   function mcqForm(idx){
     const q=idx>=0?clone(L().mcq[idx]):{q:'',opts:['','','',''],ans:0},ta=h('textarea',{rows:3}),err=h('p',{class:'fb',style:'color:var(--bad)'});ta.value=q.q;
@@ -204,15 +271,15 @@ function admin(){
     const inp=h('input',{type:'text',placeholder:'Tên bài'});if(lf==='rename')inp.value=L().title;
     const np=h('input',{type:'password',placeholder:'Mật khẩu mới (từ 4 ký tự)'}),pm=h('span',{class:'meta'});
     show(
-      h('div',{class:'top'},h('h1',null,'Quản trị'),h('div',{class:'row'},h('button',{class:'btn',disabled:dirty?null:'',onclick:publish},dirty?'Tải bản cập nhật':'Chưa có thay đổi'),h('button',{class:'ghost',onclick:()=>{if(!dirty||confirmExit)return home();confirmExit=true;note='Có thay đổi chưa tải về. Bấm Thoát lần nữa để bỏ qua.';render()}},'Thoát'))),
-      h('div',{class:'warn'},'Sau khi sửa, bấm “Tải bản cập nhật” rồi đưa file index.html mới lên GitHub để mọi người thấy thay đổi. '+note),
+      h('div',{class:'top'},h('h1',null,'Quản trị'),h('div',{class:'row'},h('button',{class:'btn',onclick:publish},'Lưu lên GitHub'),h('button',{class:'ghost',onclick:download},'Tải file'),h('button',{class:'ghost',onclick:()=>{if(!dirty||confirmExit)return home();confirmExit=true;note='Có thay đổi chưa lưu. Bấm Thoát lần nữa để bỏ qua.';render()}},'Thoát'))),
+      h('div',{class:'warn'},'Sau khi sửa, bấm “Lưu lên GitHub” để mọi người thấy thay đổi. '+note),
       h('div',{class:'card'},h('div',{class:'row'},(()=>{const s=h('select',{onchange:e=>{li=+e.target.value;lf=null;render()}},D.lessons.map((l,k)=>h('option',{value:k},l.title)));s.value=li;return s})(),
         h('button',{class:'ghost',onclick:()=>{lf='add';render()}},'+ Thêm bài'),h('button',{class:'ghost',onclick:()=>{lf='rename';render()}},'Đổi tên'),
         D.lessons.length>1?twoClick('Xoá bài',()=>{D.lessons.splice(li,1);li=0;mark();render()}):null),
         lf?h('div',{class:'row',style:'margin-top:8px'},inp,h('button',{class:'btn',onclick:()=>{const v=inp.value.trim();if(!v)return;lf==='add'?(D.lessons.push({title:v,mcq:[],tf:[]}),li=D.lessons.length-1):L().title=v;lf=null;mark();render()}},'OK')):null),
       h('div',{class:'row'},['mcq','tf'].map(t=>h('button',{class:tab===t?'btn':'ghost',onclick:()=>{tab=t;render()}},(t==='mcq'?'Trắc nghiệm':'Đúng – Sai')+' ('+L()[t].length+')')),h('button',{class:'ghost',onclick:()=>{edit={k:tab,i:-1};render()}},'+ Thêm câu')),
       h('div',{class:'card'},list.length?list.map((q,k)=>h('div',{class:'item'},h('span',null,(k+1)+'. '+pv(q)),h('button',{class:'ghost',onclick:()=>{edit={k:tab,i:k};render()}},'Sửa'),twoClick('Xoá',()=>{list.splice(k,1);mark();render()}))):h('p',{class:'meta'},'Chưa có câu nào.')),
-      h('div',{class:'card'},h('h2',null,'Đổi mật khẩu quản trị'),h('div',{class:'row'},np,h('button',{class:'ghost',onclick:async()=>{if(np.value.length<4){pm.textContent='Mật khẩu quá ngắn.';return}D.pw=await sha(np.value);mark();np.value='';pm.textContent='Đã đổi. Nhớ bấm Tải bản cập nhật.';}},'Đổi'),pm)));
+      ghCard(),h('div',{class:'card'},h('h2',null,'Đổi mật khẩu quản trị'),h('div',{class:'row'},np,h('button',{class:'ghost',onclick:async()=>{if(np.value.length<4){pm.textContent='Mật khẩu quá ngắn.';return}D.pw=await sha(np.value);mark();np.value='';pm.textContent='Đã đổi. Nhớ bấm Lưu lên GitHub.';}},'Đổi'),pm)));
   }
   render();
 }
